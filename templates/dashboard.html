@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block title %}Dashboard – ResumeIQ{% endblock %}
+{% block content %}
+<div class="dashboard-page">
+  <div class="container py-5">
+
+    <!-- Header -->
+    <div class="dash-header d-flex justify-content-between align-items-center mb-5 flex-wrap gap-3">
+      <div>
+        <h1 class="dash-title">Welcome back, {{ current_user.name.split()[0] }} <span class="wave">👋</span></h1>
+        <p class="dash-sub">Your resume intelligence hub</p>
+      </div>
+      <a href="{{ url_for('upload') }}" class="btn btn-primary btn-lg">
+        <i class="fas fa-plus me-2"></i>Upload Resume
+      </a>
+    </div>
+
+    {% if resumes %}
+      <!-- Stats row -->
+      <div class="row g-4 mb-5">
+        <div class="col-sm-4">
+          <div class="stat-card">
+            <div class="sc-icon sc-purple"><i class="fas fa-file-alt"></i></div>
+            <div class="sc-body">
+              <div class="sc-num">{{ resumes|length }}</div>
+              <div class="sc-label">Total Resumes</div>
+            </div>
+          </div>
+        </div>
+        <div class="col-sm-4">
+          <div class="stat-card">
+            <div class="sc-icon sc-blue"><i class="fas fa-chart-line"></i></div>
+            <div class="sc-body">
+              {% set scores = resumes|selectattr('ats_score')|map(attribute='ats_score')|list %}
+              <div class="sc-num">{% if scores %}{{ (scores|sum / scores|length)|round|int }}{% else %}–{% endif %}</div>
+              <div class="sc-label">Avg ATS Score</div>
+            </div>
+          </div>
+        </div>
+        <div class="col-sm-4">
+          <div class="stat-card">
+            <div class="sc-icon sc-green"><i class="fas fa-trophy"></i></div>
+            <div class="sc-body">
+              {% set scores = resumes|selectattr('ats_score')|map(attribute='ats_score')|list %}
+              <div class="sc-num">{% if scores %}{{ scores|max }}{% else %}–{% endif %}</div>
+              <div class="sc-label">Best Score</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Resume cards -->
+      <h2 class="section-label mb-3">Your Resumes</h2>
+      <div class="row g-4">
+        {% for r in resumes %}
+        <div class="col-md-6 col-xl-4">
+          <div class="resume-card">
+            <div class="rc-top d-flex justify-content-between align-items-start">
+              <div class="rc-file-icon">
+                {% if r.filename.endswith('.pdf') %}
+                  <i class="fas fa-file-pdf text-danger"></i>
+                {% else %}
+                  <i class="fas fa-file-word text-primary"></i>
+                {% endif %}
+              </div>
+              {% if r.ats_score %}
+                <div class="rc-score-badge {% if r.ats_score >= 70 %}score-good{% elif r.ats_score >= 40 %}score-mid{% else %}score-low{% endif %}">
+                  {{ r.ats_score }}<span>/100</span>
+                </div>
+              {% endif %}
+            </div>
+            <div class="rc-name">{{ r.original_name }}</div>
+            <div class="rc-date"><i class="fas fa-calendar me-1"></i>{{ r.upload_date[:10] if r.upload_date else 'Unknown' }}</div>
+            {% if r.ats_score %}
+            <div class="rc-progress-wrap">
+              <div class="rc-progress">
+                <div class="rc-progress-bar {% if r.ats_score >= 70 %}bar-good{% elif r.ats_score >= 40 %}bar-mid{% else %}bar-low{% endif %}"
+                     style="width: {{ r.ats_score }}%"></div>
+              </div>
+            </div>
+            {% endif %}
+            <div class="rc-actions d-flex gap-2 mt-3">
+              {% if r.analysis_id %}
+              <a href="{{ url_for('view_analysis', resume_id=r.id) }}" class="btn btn-primary btn-sm flex-grow-1">
+                <i class="fas fa-chart-bar me-1"></i>View Analysis
+              </a>
+              {% endif %}
+              <a href="{{ url_for('download_resume', resume_id=r.id) }}" class="btn btn-outline-secondary btn-sm" title="Download">
+                <i class="fas fa-download"></i>
+              </a>
+              <form method="POST" action="{{ url_for('delete_resume', resume_id=r.id) }}" class="d-inline" onsubmit="return confirm('Delete this resume?')">
+                <button type="submit" class="btn btn-outline-danger btn-sm" title="Delete"><i class="fas fa-trash"></i></button>
+              </form>
+            </div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <div class="es-icon"><i class="fas fa-file-circle-plus"></i></div>
+        <h3>No resumes yet</h3>
+        <p>Upload your first resume to get your ATS score, skill gaps, career path matches, and a learning roadmap.</p>
+        <a href="{{ url_for('upload') }}" class="btn btn-primary btn-lg mt-2">
+          <i class="fas fa-upload me-2"></i>Upload Resume
+        </a>
+      </div>
+    {% endif %}
+
+  </div>
+</div>
+{% endblock %}

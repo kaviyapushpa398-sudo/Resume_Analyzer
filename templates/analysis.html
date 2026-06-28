@@ -1,0 +1,247 @@
+{% extends "base.html" %}
+{% block title %}Analysis – {{ resume.original_name }} – ResumeIQ{% endblock %}
+{% block content %}
+<div class="analysis-page">
+  <div class="container py-5">
+
+    <!-- Page header -->
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
+      <div>
+        <a href="{{ url_for('dashboard') }}" class="back-link"><i class="fas fa-arrow-left me-2"></i>Dashboard</a>
+        <h1 class="analysis-title mt-2">{{ resume.original_name }}</h1>
+        <p class="text-muted">Analyzed {{ analysis.analyzed_at[:10] if analysis.analyzed_at else '' }}</p>
+      </div>
+      <a href="{{ url_for('download_resume', resume_id=resume.id) }}" class="btn btn-outline-primary">
+        <i class="fas fa-download me-2"></i>Download Resume
+      </a>
+    </div>
+
+    <!-- ATS Score hero -->
+    <div class="ats-hero-card mb-4">
+      <div class="row align-items-center">
+        <div class="col-md-3 text-center">
+          <div class="ats-ring-wrap">
+            <svg class="ats-ring" viewBox="0 0 120 120">
+              <circle cx="60" cy="60" r="50" fill="none" stroke="#1e293b" stroke-width="10"/>
+              <circle cx="60" cy="60" r="50" fill="none" stroke="url(#atsGrad)" stroke-width="10"
+                stroke-dasharray="314"
+                stroke-dashoffset="{{ 314 - (314 * analysis.ats_score / 100)|round|int }}"
+                stroke-linecap="round"
+                transform="rotate(-90 60 60)"
+                id="atsCircle" data-score="{{ analysis.ats_score }}"/>
+              <defs>
+                <linearGradient id="atsGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" style="stop-color:#6366f1"/>
+                  <stop offset="100%" style="stop-color:#8b5cf6"/>
+                </linearGradient>
+              </defs>
+            </svg>
+            <div class="ats-score-center">
+              <span class="ats-num" id="atsNum">0</span>
+              <span class="ats-denom">/100</span>
+            </div>
+          </div>
+          <div class="ats-label mt-2">ATS Score</div>
+          <div class="ats-verdict mt-1
+            {% if analysis.ats_score >= 70 %}verdict-good{% elif analysis.ats_score >= 40 %}verdict-mid{% else %}verdict-low{% endif %}">
+            {% if analysis.ats_score >= 70 %}Strong{% elif analysis.ats_score >= 40 %}Fair{% else %}Needs Work{% endif %}
+          </div>
+        </div>
+        <div class="col-md-9">
+          <h2 class="mb-1">ATS Analysis</h2>
+          <p class="text-muted mb-3">Here's how your resume performs across key ATS criteria.</p>
+          <div class="row g-3">
+            <div class="col-sm-6"><div class="breakdown-item"><span>Contact Info</span><div class="mini-bar"><div style="width:{% if analysis.extracted_email and analysis.extracted_phone %}100{% elif analysis.extracted_email or analysis.extracted_phone %}67{% else %}0{% endif %}%"></div></div><span class="bi-val">{% if analysis.extracted_email and analysis.extracted_phone %}15{% elif analysis.extracted_email or analysis.extracted_phone %}10{% else %}0{% endif %}/15</span></div></div>
+            <div class="col-sm-6"><div class="breakdown-item"><span>Skills</span><div class="mini-bar"><div style="width:{{ [(skills|length * 2), 25]|min / 25 * 100 }}%"></div></div><span class="bi-val">{{ [(skills|length * 2), 25]|min }}/25</span></div></div>
+            <div class="col-sm-6"><div class="breakdown-item"><span>Experience</span><div class="mini-bar"><div style="width:{{ [(experience|length * 2), 20]|min / 20 * 100 }}%"></div></div><span class="bi-val">{{ [(experience|length * 2), 20]|min }}/20</span></div></div>
+            <div class="col-sm-6"><div class="breakdown-item"><span>Education</span><div class="mini-bar"><div style="width:{{ [(education|length * 3), 15]|min / 15 * 100 }}%"></div></div><span class="bi-val">{{ [(education|length * 3), 15]|min }}/15</span></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row g-4">
+
+      <!-- Extracted Info -->
+      <div class="col-lg-4">
+        <div class="analysis-card h-100">
+          <div class="ac-header"><i class="fas fa-id-card me-2"></i>Extracted Information</div>
+          <div class="ac-body">
+            {% if analysis.extracted_name %}
+            <div class="info-row"><i class="fas fa-user"></i><span>{{ analysis.extracted_name }}</span></div>
+            {% endif %}
+            {% if analysis.extracted_email %}
+            <div class="info-row"><i class="fas fa-envelope"></i><span>{{ analysis.extracted_email }}</span></div>
+            {% endif %}
+            {% if analysis.extracted_phone %}
+            <div class="info-row"><i class="fas fa-phone"></i><span>{{ analysis.extracted_phone }}</span></div>
+            {% endif %}
+
+            {% if education %}
+            <div class="info-section-title mt-3"><i class="fas fa-graduation-cap me-2"></i>Education</div>
+            {% for e in education[:4] %}<div class="info-line">{{ e }}</div>{% endfor %}
+            {% endif %}
+
+            {% if certifications %}
+            <div class="info-section-title mt-3"><i class="fas fa-certificate me-2"></i>Certifications</div>
+            {% for c in certifications[:3] %}<div class="info-line">{{ c }}</div>{% endfor %}
+            {% endif %}
+          </div>
+        </div>
+      </div>
+
+      <!-- Skills -->
+      <div class="col-lg-8">
+        <div class="analysis-card h-100">
+          <div class="ac-header"><i class="fas fa-code me-2"></i>Detected Skills</div>
+          <div class="ac-body">
+            {% if skills %}
+              <div class="skills-cloud">
+                {% for skill in skills %}
+                <span class="skill-badge">{{ skill }}</span>
+                {% endfor %}
+              </div>
+            {% else %}
+              <p class="text-muted">No skills section detected. Add a dedicated Skills section to your resume.</p>
+            {% endif %}
+            {% if missing_skills %}
+            <div class="missing-skills-block mt-4">
+              <div class="msb-title"><i class="fas fa-triangle-exclamation me-2 text-warning"></i>Missing High-Value Skills</div>
+              <div class="skills-cloud mt-2">
+                {% for s in missing_skills[:8] %}
+                <span class="skill-badge skill-missing">{{ s }}</span>
+                {% endfor %}
+              </div>
+            </div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+
+      <!-- Strengths -->
+      <div class="col-md-6">
+        <div class="analysis-card">
+          <div class="ac-header ac-header--green"><i class="fas fa-thumbs-up me-2"></i>Strengths</div>
+          <div class="ac-body">
+            {% for s in strengths %}
+            <div class="sw-item sw-strength"><i class="fas fa-check-circle"></i><span>{{ s }}</span></div>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+
+      <!-- Weaknesses -->
+      <div class="col-md-6">
+        <div class="analysis-card">
+          <div class="ac-header ac-header--red"><i class="fas fa-thumbs-down me-2"></i>Areas to Improve</div>
+          <div class="ac-body">
+            {% for w in weaknesses %}
+            <div class="sw-item sw-weak"><i class="fas fa-exclamation-circle"></i><span>{{ w }}</span></div>
+            {% else %}
+            <div class="sw-item sw-strength"><i class="fas fa-check-circle"></i><span>No major weaknesses detected!</span></div>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+
+      <!-- Suggestions -->
+      <div class="col-12">
+        <div class="analysis-card">
+          <div class="ac-header ac-header--blue"><i class="fas fa-lightbulb me-2"></i>Improvement Suggestions</div>
+          <div class="ac-body">
+            <div class="row g-3">
+              {% for s in suggestions %}
+              <div class="col-md-6">
+                <div class="suggestion-item">
+                  <div class="sug-num">{{ loop.index }}</div>
+                  <div class="sug-text">{{ s }}</div>
+                </div>
+              </div>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Career Paths -->
+      <div class="col-lg-6">
+        <div class="analysis-card">
+          <div class="ac-header ac-header--purple"><i class="fas fa-compass me-2"></i>Career Path Matches</div>
+          <div class="ac-body">
+            {% for cp in career_paths %}
+            <div class="career-item">
+              <div class="ci-top d-flex justify-content-between">
+                <span class="ci-title">{{ cp.path }}</span>
+                <span class="ci-pct {% if cp.match >= 70 %}pct-good{% elif cp.match >= 40 %}pct-mid{% else %}pct-low{% endif %}">{{ cp.match }}%</span>
+              </div>
+              <div class="career-bar mt-2">
+                <div class="career-bar-fill {% if cp.match >= 70 %}cbf-good{% elif cp.match >= 40 %}cbf-mid{% else %}cbf-low{% endif %}"
+                     style="width: {{ cp.match }}%" data-width="{{ cp.match }}"></div>
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+
+      <!-- Learning Roadmap -->
+      <div class="col-lg-6">
+        <div class="analysis-card">
+          <div class="ac-header ac-header--orange"><i class="fas fa-road me-2"></i>Learning Roadmap</div>
+          <div class="ac-body">
+            {% if learning_roadmap %}
+            <p class="lrm-career-label">Optimized for: <strong>{{ learning_roadmap.career }}</strong></p>
+            <div class="roadmap-steps">
+              {% for step in learning_roadmap.steps %}
+              <div class="rm-step">
+                <div class="rm-dot">{{ loop.index }}</div>
+                <div class="rm-content">{{ step }}</div>
+              </div>
+              {% endfor %}
+            </div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+
+      <!-- Experience -->
+      {% if experience %}
+      <div class="col-12">
+        <div class="analysis-card">
+          <div class="ac-header"><i class="fas fa-briefcase me-2"></i>Experience Extracted</div>
+          <div class="ac-body">
+            <div class="experience-list">
+              {% for e in experience[:8] %}
+              <div class="exp-line">{{ e }}</div>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+      </div>
+      {% endif %}
+
+    </div><!-- /row -->
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+// Animate ATS score counter
+const targetScore = {{ analysis.ats_score }};
+const numEl = document.getElementById('atsNum');
+let current = 0;
+const step = Math.ceil(targetScore / 60);
+const timer = setInterval(() => {
+  current = Math.min(current + step, targetScore);
+  numEl.textContent = current;
+  if (current >= targetScore) clearInterval(timer);
+}, 20);
+
+// Animate career bars
+document.querySelectorAll('.career-bar-fill').forEach(bar => {
+  const w = bar.dataset.width;
+  bar.style.width = '0%';
+  setTimeout(() => { bar.style.width = w + '%'; }, 300);
+});
+</script>
+{% endblock %}

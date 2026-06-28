@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}Upload Resume – ResumeIQ{% endblock %}
+{% block content %}
+<div class="upload-page">
+  <div class="container py-5">
+    <div class="row justify-content-center">
+      <div class="col-lg-7">
+        <div class="upload-card">
+          <div class="text-center mb-4">
+            <div class="upload-page-icon"><i class="fas fa-cloud-upload-alt"></i></div>
+            <h2>Upload Your Resume</h2>
+            <p class="text-muted">PDF or DOCX · Max 16 MB · Analysis takes under 5 seconds</p>
+          </div>
+
+          <form method="POST" action="{{ url_for('upload') }}" enctype="multipart/form-data" id="uploadForm">
+            <div class="drop-zone" id="dropZone" onclick="document.getElementById('resumeInput').click()">
+              <div class="dz-inner" id="dzInner">
+                <i class="fas fa-cloud-upload-alt dz-icon"></i>
+                <p class="dz-text">Drag &amp; drop your resume here</p>
+                <p class="dz-sub">or click to browse files</p>
+                <div class="dz-types"><span>.PDF</span><span>.DOCX</span></div>
+              </div>
+              <div class="dz-selected d-none" id="dzSelected">
+                <i class="fas fa-file-check dz-icon text-success"></i>
+                <p class="dz-text fw-semibold" id="selectedFileName">File selected</p>
+                <p class="dz-sub text-muted" id="selectedFileSize"></p>
+              </div>
+            </div>
+            <input type="file" name="resume" id="resumeInput" accept=".pdf,.docx" class="d-none" required>
+
+            <button type="submit" class="btn btn-primary btn-lg w-100 mt-4" id="submitBtn" disabled>
+              <span id="btnText"><i class="fas fa-brain me-2"></i>Analyze Resume</span>
+              <span id="btnLoading" class="d-none">
+                <span class="spinner-border spinner-border-sm me-2"></span>Analyzing...
+              </span>
+            </button>
+          </form>
+
+          <div class="upload-checklist mt-4">
+            <p class="uc-title"><i class="fas fa-lightbulb me-2 text-warning"></i>For best results, make sure your resume includes:</p>
+            <ul>
+              <li><i class="fas fa-check text-success me-2"></i>Contact details (email, phone)</li>
+              <li><i class="fas fa-check text-success me-2"></i>Work experience with bullet points</li>
+              <li><i class="fas fa-check text-success me-2"></i>A dedicated Skills section</li>
+              <li><i class="fas fa-check text-success me-2"></i>Education &amp; certifications</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+const dropZone = document.getElementById('dropZone');
+const fileInput = document.getElementById('resumeInput');
+const submitBtn = document.getElementById('submitBtn');
+
+fileInput.addEventListener('change', function() {
+  if (this.files[0]) showFile(this.files[0]);
+});
+
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('dz-hover'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dz-hover'));
+dropZone.addEventListener('drop', e => {
+  e.preventDefault();
+  dropZone.classList.remove('dz-hover');
+  const file = e.dataTransfer.files[0];
+  if (file) { fileInput.files = e.dataTransfer.files; showFile(file); }
+});
+
+function showFile(file) {
+  const allowed = ['application/pdf', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'];
+  const ext = file.name.split('.').pop().toLowerCase();
+  if (!['pdf','docx'].includes(ext)) { alert('Only PDF and DOCX files are allowed.'); return; }
+  document.getElementById('dzInner').classList.add('d-none');
+  document.getElementById('dzSelected').classList.remove('d-none');
+  document.getElementById('selectedFileName').textContent = file.name;
+  document.getElementById('selectedFileSize').textContent = (file.size / 1024 / 1024).toFixed(2) + ' MB';
+  submitBtn.disabled = false;
+}
+
+document.getElementById('uploadForm').addEventListener('submit', function() {
+  document.getElementById('btnText').classList.add('d-none');
+  document.getElementById('btnLoading').classList.remove('d-none');
+  submitBtn.disabled = true;
+});
+</script>
+{% endblock %}
